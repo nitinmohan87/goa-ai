@@ -516,6 +516,13 @@ includes reasoning.
   - When the stream finishes, `Settle` reconciles actual provider-reported token usage against the reservation and adjusts the target TPM (tokens per minute) rate—increasing linearly on sustained throughput and backing off multiplicatively when a provider returns `429 TooManyRequests` / throttling exceptions.
 - **Claude Capability Gates (`features/model/internal/claudecaps`)**: Anthropic Messages and Bedrock Converse share model detection and thinking translation. The selected model determines the thinking mode, its off setting, and whether the adapter can ask it to reason. Each adapter encodes the result with its provider SDK. The same package owns model checks for capabilities such as structured output and forced tool choice.
 
+Bedrock Responses encodes user S3 PDF references through the existing
+`DocumentPart.URI` and native `input_file` fields. The configured provider route
+owns format, filename and URI validation before counting or inference. The
+adapter never downloads objects; the caller owns authorization and provider read
+permissions. Direct OpenAI inputs, native images and tool-result files keep their
+existing contracts. See [S3 PDF inputs and counting](docs/runtime.md#openai-responses-on-amazon-bedrock).
+
 ### Planner thinking policy
 
 An agent can declare its reasoning choice through `Thinking` in the run policy.
@@ -534,6 +541,21 @@ for the caller and upgrade contracts.
 `runtime/agent/telemetry` instruments every run, planner turn, model call, and tool execution following the OpenTelemetry Semantic Conventions for Generative AI (`gen_ai.*`):
 - **Span Hierarchy**: `gen_ai.agent.run` (root/child workflow) -> `gen_ai.planner.turn` -> `gen_ai.chat` (model invocation) and `gen_ai.execute_tool` (tool activity or child agent).
 - **Recorded Attributes**: `gen_ai.system`, `gen_ai.request.model`, `gen_ai.usage.input_tokens`, `gen_ai.usage.output_tokens`, the cache read, cache creation, and reasoning usage attributes described in [token usage](docs/runtime.md#token-usage), `gen_ai.response.finish_reasons`, `gen_ai.tool.name`, `gen_ai.tool.call.id`, and `goa_ai.run_id` / `goa_ai.session_id`.
+
+Opt-in GenAI message capture summarizes typed `ImagePart`, `DocumentPart` and
+`CitationsPart` values. Image and document parts keep their order, delivery kind,
+modality, MIME type, and known raw byte size instead of their payloads. Document
+chunk counts are retained without joining chunks; URI parts omit both the location
+and unknown size. Names and document context are omitted from these parts.
+Citation parts keep generated answer text and citation count, omitting source
+metadata. Reasoning content and signatures are excluded.
+
+Ordinary text, tool arguments and tool results remain sensitive and opt-in.
+History compression quotes citation records, including source excerpts, as
+ordinary text. Cited summaries also retain document names and URIs as quoted
+text. Capture records these values on summary calls and later requests carrying
+the summary; media-part summaries do not remove them. Full error recording is
+independent of message capture.
 
 ### Runtime Tracing Error Contract
 

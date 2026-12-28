@@ -351,6 +351,9 @@ Custom stores must follow the [preparation ownership upgrade](docs/runtime.md#pr
   record or span; see [model middleware](docs/runtime.md#model-middleware).
 - **Evaluation and observability.** Generate typed evaluation suites; observe
   assistant text, tool progress, child runs, usage, and OpenTelemetry traces.
+  Opt-in message capture summarizes [typed media parts](DESIGN.md#genai-observability-contract)
+  without their payloads or source locations. Captured text and tool values can
+  still contain file information, including quoted history.
 - **Standalone JSON codecs.** Generate typed validators and strict JSON
   encoders and decoders beside ordinary Goa types, independently of agent and
   MCP declarations.
@@ -382,6 +385,8 @@ yours. See the [coding-agent workflow](https://goa.design/docs/ai-development/).
 Choose model adapters for OpenAI, Anthropic, Amazon Bedrock, Google Vertex AI,
 or a model gateway. Support varies by model and API. Model adapters validate
 replies and preserve the information needed for follow-up turns.
+Bedrock Responses accepts [native S3 PDF references](docs/runtime.md#openai-responses-on-amazon-bedrock)
+with caller-owned object authorization and approximate local counting.
 [Provider support](docs/runtime.md#model-clients) ·
 [Response validation and replay](DESIGN.md#provider-stream-integrity-contract)
 
